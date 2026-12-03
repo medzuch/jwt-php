@@ -1,6 +1,6 @@
 # 15 — Sender-constrained tokens (proposal)
 
-**Status: Phase A implemented (unreleased); Phases B and C remain a proposal,
+**Status: Phase A released in 1.3.0; Phases B and C remain a proposal,
 not adopted.** Nothing beyond Phase A is scheduled. It exists because
 §3.6 of `medzuch/jwt-bundle`'s
 [`docs/plan.md`](https://github.com/medzuch/jwt-bundle/blob/main/docs/plan.md)
