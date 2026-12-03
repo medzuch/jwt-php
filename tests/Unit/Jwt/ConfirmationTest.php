@@ -140,14 +140,6 @@ final class ConfirmationTest extends TestCase
         self::assertSame(['jkt' => self::JKT], $confirmation->toClaim());
     }
 
-    public function testBothModelledMembersAreReadWhenAForeignTokenCarriesThem(): void
-    {
-        $confirmation = (new ClaimsSet(['cnf' => ['jkt' => self::JKT, 'x5t#S256' => self::X5T_S256]]))->confirmation();
-
-        self::assertNotNull($confirmation);
-        self::assertSame(['jkt' => self::JKT, 'x5t#S256' => self::X5T_S256], $confirmation->toClaim());
-    }
-
     public function testToClaimRefusesAConfirmationWithNothingToWrite(): void
     {
         $confirmation = (new ClaimsSet(['cnf' => ['jku' => 'https://client.example/jwks']]))->confirmation();
@@ -170,6 +162,9 @@ final class ConfirmationTest extends TestCase
         yield 'x5t#S256 null' => [['x5t#S256' => null], 'member "x5t#S256"'];
         yield 'x5t#S256 padded' => [['x5t#S256' => self::X5T_S256 . '='], 'member "x5t#S256"'];
         yield 'x5t#S256 as printed in RFC 8705' => [['x5t#S256' => self::RFC8705_EXAMPLE], 'member "x5t#S256"'];
+        yield 'bound to both a DPoP key and a certificate' => [['jkt' => self::JKT, 'x5t#S256' => self::X5T_S256], 'must not carry both'];
+        yield 'both, beside an unmodelled member' => [['x5t#S256' => self::X5T_S256, 'kid' => 'k1', 'jkt' => self::JKT], 'must not carry both'];
+        yield 'object keyed "0" decodes as a list' => [[0 => 'x'], 'must be a JSON object'];
     }
 
     #[DataProvider('malformedCnfProvider')]

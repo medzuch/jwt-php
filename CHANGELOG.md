@@ -28,7 +28,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     RFC 8705 §3.1 `x5t#S256`. `ofPem()` takes what a TLS-terminating proxy
     forwards, including percent-encoded PEM. It refuses a chain, any other
     label, and a body that is not DER, so a misconfigured proxy fails
-    loudly and does not produce a thumbprint that never matches.
+    loudly and does not produce a thumbprint that never matches. Input
+    over 64 KiB is refused before decoding.
   - `Jwt\Confirmation` with `jwkThumbprint()` / `certificateThumbprint()`, and
     `ClaimsSet::confirmation(): ?Confirmation`. Reading ignores `cnf` members
     it does not model, as RFC 7800 §3.1 requires. A `cnf` holding only
@@ -36,13 +37,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     which stays distinct from a token with no `cnf`. Values that are not an
     unpadded base64url SHA-256 digest are refused. This includes the
     `x5t#S256` printed in RFC 8705 §3.1, whose last character has non-zero
-    padding bits, so no real certificate can produce it.
+    padding bits, so no real certificate can produce it. A `cnf` carrying
+    both `jkt` and `x5t#S256` is refused as well: RFC 7800 §3.1 allows one
+    proof-of-possession key per token.
   - `AccessTokenBuilder::confirmedBy(Confirmation)` — issues the binding. A
     second call replaces the first; bindings are never merged.
 
   Conformance vectors: RFC 7638 §3.1, RFC 8037 §A.3 and RFC 9449 §6.1.
-  Cookbook §4 (mTLS) now uses the new API; §5 (DPoP) uses it for issuing
-  only, since verifying the proof is not in this release. Scope and
+  Cookbook §4 (mTLS) now uses the new API. §5 (DPoP) uses it to issue the
+  binding and to read it back, but verifying the DPoP proof itself is not
+  in this release. Scope and
   reasoning are in [15 — Sender-constrained tokens](docs/15-sender-constraining-plan.md),
   Phase A.
 

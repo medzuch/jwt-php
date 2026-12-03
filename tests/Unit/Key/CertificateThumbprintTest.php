@@ -83,6 +83,9 @@ final class CertificateThumbprintTest extends TestCase
         yield 'percent-encoded twice' => [static fn(string $pem): string => rawurlencode(rawurlencode($pem)), 'not a single PEM CERTIFICATE block'];
         yield 'body base64 broken' => [static fn(): string => "-----BEGIN CERTIFICATE-----\nMII=A\n-----END CERTIFICATE-----\n", 'not valid base64'];
         yield 'body decodes to non-DER' => [static fn(): string => "-----BEGIN CERTIFICATE-----\naGVsbG8=\n-----END CERTIFICATE-----\n", 'not a single DER structure'];
+        yield 'whole Envoy x-forwarded-client-cert header' => [static fn(string $pem): string => 'By=spiffe://api.example/sa/api;Hash=0123abcd;Cert="' . rawurlencode($pem) . '";Subject="CN=client.example"', 'not a single PEM CERTIFICATE block'];
+        yield 'at the size limit, checked for shape' => [static fn(): string => str_repeat('A', 64 * 1024), 'not a single PEM CERTIFICATE block'];
+        yield 'one byte over the size limit' => [static fn(string $pem): string => $pem . str_repeat(' ', 64 * 1024 + 1 - strlen($pem)), 'Certificate input exceeds 65536 bytes'];
     }
 
     /** @param callable(string, string): string $spell */
@@ -113,5 +116,21 @@ final class CertificateThumbprintTest extends TestCase
         $this->expectExceptionMessageMatches('/^Certificate is not a single DER structure \(for PEM input use ofPem\(\)\): ' . preg_quote($cause, '/') . '/');
 
         CertificateThumbprint::ofDer($spell(self::$pem, self::$der));
+    }
+
+    public function testOfDerRefusesInputOverTheSizeLimit(): void
+    {
+        $this->expectException(InvalidKeyException::class);
+        $this->expectExceptionMessage('Certificate input exceeds 65536 bytes');
+
+        CertificateThumbprint::ofDer(self::$der . str_repeat("\x00", 64 * 1024 + 1 - strlen(self::$der)));
+    }
+
+    public function testOfDerChecksShapeOfInputAtTheSizeLimit(): void
+    {
+        $this->expectException(InvalidKeyException::class);
+        $this->expectExceptionMessage('Trailing bytes after DER SEQUENCE');
+
+        CertificateThumbprint::ofDer(self::$der . str_repeat("\x00", 64 * 1024 - strlen(self::$der)));
     }
 }

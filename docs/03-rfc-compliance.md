@@ -87,11 +87,12 @@ RFCs. Status legend:
 | §2 | Mutual-TLS client authentication | 🚫 | Transport; belongs to the TLS-terminating layer |
 | §3 | AS binds the access token to the client certificate | ✅ 1.3.0 | `AccessTokenBuilder::confirmedBy(Confirmation::certificateThumbprint(...))` |
 | §3.1 | `cnf.x5t#S256` is the base64url SHA-256 of the certificate's DER encoding | ✅ 1.3.0 | `Key\CertificateThumbprint::ofDer()` / `ofPem()`; values that are not an unpadded 32-byte digest refused |
-| §3.1 | RS checks the presented certificate against `x5t#S256` | ✅ 1.3.0 (building blocks) | `ClaimsSet::confirmation()` + `CertificateThumbprint`; the comparison is the caller's, see [Cookbook §4](13-cookbook.md#4-mtls-bound-access-tokens-rfc-8705) |
+| §3.1 | RS checks the presented certificate against `x5t#S256` | Building blocks, 1.3.0 | `ClaimsSet::confirmation()` + `CertificateThumbprint`; the comparison is the caller's, see [Cookbook §4](13-cookbook.md#4-mtls-bound-access-tokens-rfc-8705) |
 | §3.2 | `cnf` in the token introspection response | 🚫 | Introspection needs an HTTP client; out of scope ([D-001](12-decisions.md#d-001--library-identity-is-standalone-zero-runtime-deps)) |
 | §3.3, §3.4 | AS and client metadata (`tls_client_certificate_bound_access_tokens`) | 🚫 | Protocol metadata, not token handling |
 | §5 | mTLS endpoint aliases | 🚫 | Protocol metadata, not token handling |
 | RFC 7800 §3.1 | Confirmation members that are not understood MUST be ignored | ✅ 1.3.0 | `ClaimsSet::confirmation()` never throws on an unknown member |
+| RFC 7800 §3.1 | `cnf` represents only a single proof-of-possession key | ✅ 1.3.0 | `ClaimsSet::confirmation()` refuses a `cnf` carrying both `jkt` and `x5t#S256` (`ClaimTypeException`); each `Confirmation` constructor binds one |
 
 ## Algorithms supported per phase
 

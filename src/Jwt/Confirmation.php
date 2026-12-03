@@ -22,12 +22,20 @@ use Medzuch\Jwt\Primitives\Base64Url;
  * An instance with both accessors null therefore means "bound, by a method
  * this library does not enforce" — distinct from a token with no `cnf` at
  * all, for which {@see ClaimsSet::confirmation()} returns null. Only a `cnf`
- * that is not a JSON object, or a modelled member of the wrong shape, is
- * refused.
+ * that is not a JSON object, a modelled member of the wrong shape, or a
+ * `cnf` carrying both modelled members is refused.
  *
- * **Issuing binds one key.** Each named constructor yields a single member,
- * because RFC 7800 §3.1 has the claim "represent only a single
- * proof-of-possession key".
+ * **One key per token, on both sides.** RFC 7800 §3.1 has the claim
+ * "represent only a single proof-of-possession key". Each named constructor
+ * yields a single member, and a `cnf` carrying both `jkt` and `x5t#S256` is
+ * refused when read: it names two keys, and a resource server that checks
+ * only the binding it enforces would accept a token whose other binding it
+ * never saw. So every instance carries at most one modelled member.
+ *
+ * Claims are decoded into PHP arrays, which cannot tell every JSON shape
+ * apart. An empty JSON array reads as an empty object, which gives an
+ * instance with both accessors null. An object whose keys are exactly
+ * "0", "1", … reads as a list and is refused.
  *
  * Both members are SHA-256 digests encoded as unpadded base64url — exactly
  * 43 characters decoding to 32 bytes. Any other value (a hex digest, padded
@@ -88,10 +96,13 @@ final readonly class Confirmation
             throw new ClaimTypeException('Claim "cnf" must be a JSON object (RFC 7800 §3.1)');
         }
 
-        return new self(
-            self::readMember($cnf, self::JKT),
-            self::readMember($cnf, self::X5T_S256),
-        );
+        $jkt = self::readMember($cnf, self::JKT);
+        $x5tS256 = self::readMember($cnf, self::X5T_S256);
+        if ($jkt !== null && $x5tS256 !== null) {
+            throw new ClaimTypeException('Claim "cnf" must not carry both "jkt" and "x5t#S256": it represents a single proof-of-possession key (RFC 7800 §3.1)');
+        }
+
+        return new self($jkt, $x5tS256);
     }
 
     public function jkt(): ?string
@@ -105,7 +116,7 @@ final readonly class Confirmation
     }
 
     /**
-     * The `cnf` claim value: the modelled members that are present.
+     * The `cnf` claim value: the one modelled member this instance carries.
      *
      * @return non-empty-array<string, string>
      *

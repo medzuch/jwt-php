@@ -254,19 +254,26 @@ sufficient**: you must also prove the *current* connection presents the same
 certificate the token was bound to.
 
 ```php
+use Medzuch\Jwt\Exception\ClaimTypeException;
+use Medzuch\Jwt\Exception\InvalidKeyException;
 use Medzuch\Jwt\Key\CertificateThumbprint;
 
 $claims = $consumer->parse($bearerToken);   // signature + claims first
 
-$bound = $claims->confirmation()?->x5tS256();
-if ($bound === null) {
-    throw new AccessDeniedHttpException('invalid_token');   // not certificate-bound
-}
+try {
+    $bound = $claims->confirmation()?->x5tS256();
+    if ($bound === null) {
+        throw new AccessDeniedHttpException('invalid_token');   // not certificate-bound
+    }
 
-// The certificate from THIS request's TLS layer. Behind a reverse proxy that
-// is typically a header such as X-SSL-CLIENT-CERT (nginx:
-// $ssl_client_escaped_cert) — PEM, often percent-encoded; ofPem() takes both.
-$presented = CertificateThumbprint::ofPem($request->headers->get('X-SSL-CLIENT-CERT', ''));
+    // The certificate from THIS request's TLS layer. Behind a reverse proxy
+    // that is typically a header such as X-SSL-CLIENT-CERT (nginx:
+    // $ssl_client_escaped_cert) — PEM, often percent-encoded; ofPem() takes both.
+    $presented = CertificateThumbprint::ofPem($request->headers->get('X-SSL-CLIENT-CERT', ''));
+} catch (ClaimTypeException | InvalidKeyException) {
+    // A malformed cnf, or no usable certificate on this request.
+    throw new AccessDeniedHttpException('invalid_token');
+}
 
 if (!hash_equals($bound, $presented)) {
     throw new AccessDeniedHttpException('invalid_token');    // token replayed on a different connection
@@ -280,8 +287,10 @@ if (!hash_equals($bound, $presented)) {
 > `ofPem()` accepts exactly one `CERTIFICATE` block. It throws
 > `InvalidKeyException` for a chain, for any other label, and for a body that
 > is not DER, so a proxy set up wrongly fails loudly and does not produce a
-> thumbprint that never matches. Wrap the call in the same catch as your
-> `invalid_token` response.
+> thumbprint that never matches. A missing header arrives as `''` and is
+> refused the same way, which is why the sample catches it. Behind Envoy,
+> `x-forwarded-client-cert` is a `;`-separated list: pass `ofPem()` its
+> unquoted `Cert` value, not the whole header.
 >
 > `confirmation()` ignores `cnf` members it does not model, as RFC 7800 §3.1
 > requires. A token bound some other way (a `jwk`, a `jku`) returns a
@@ -334,17 +343,23 @@ On each request the resource server validates the `DPoP` proof JWT (its `htm`,
 then compares that key's thumbprint to the token's `cnf.jkt`.
 
 ```php
+use Medzuch\Jwt\Exception\ClaimTypeException;
+use Medzuch\Jwt\Key\Thumbprint;
+
 $claims = $consumer->parse($bearerToken);
 
-$cnf = $claims->get('cnf');
-$boundJkt = is_array($cnf) ? ($cnf['jkt'] ?? null) : null;
+try {
+    $boundJkt = $claims->confirmation()?->jkt();
+} catch (ClaimTypeException) {
+    throw new AccessDeniedHttpException('invalid_token');   // malformed cnf
+}
 if ($boundJkt === null) {
-    throw new AccessDeniedHttpException('invalid_token');
+    throw new AccessDeniedHttpException('invalid_token');   // not bound to a DPoP key
 }
 
-// $proofJkt: thumbprint of the public key the validated DPoP proof was
-// signed with (you compute this while verifying the proof).
-if (!hash_equals($boundJkt, $proofJkt)) {
+// $proofKey: the public key the validated DPoP proof was signed with — the
+// same JwkParser::parse() of its `jwk` header shown in the issuing half.
+if (!Thumbprint::matches($proofKey, $boundJkt)) {         // constant-time
     throw new AccessDeniedHttpException('invalid_token');
 }
 ```

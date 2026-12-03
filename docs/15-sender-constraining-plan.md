@@ -153,6 +153,9 @@ thus, at most one of the `jwk`, `jwe`, and `jku` confirmation values defined
 below may be present". `jkt` and `x5t#S256` are later additions that restriction
 does not literally name, but a token bound to both a DPoP key and a client
 certificate is two keys, and nothing in RFC 9449 or RFC 8705 asks for it.
+Reading refuses that pair too, with `ClaimTypeException`, rather than keeping
+both: a resource server that checks only the binding it enforces would
+otherwise accept a token whose other binding it never saw.
 
 ### A4 — issuing side
 

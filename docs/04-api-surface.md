@@ -269,7 +269,7 @@ $profile->issue()
 $confirmation = $claims->confirmation();     // null when the token has no cnf
 $confirmation?->jkt();                       // ?string
 $confirmation?->x5tS256();                   // ?string
-$confirmation?->toClaim();                   // array<string, string> — the cnf value
+$confirmation?->toClaim();                   // array<string, string> — the cnf value, one member
 ```
 
 - `Thumbprint::of()` hashes only the members RFC 7638 §3.2 requires, never
@@ -277,14 +277,16 @@ $confirmation?->toClaim();                   // array<string, string> — the cn
   symmetric key: that thumbprint would be a digest of the secret, and no
   confirmation method binds to one.
 - `CertificateThumbprint` throws `InvalidKeyException` for anything but one
-  certificate: a chain, another PEM label, or bytes that are not a single
-  DER structure. It checks shape only, not the certificate itself.
+  certificate: a chain, another PEM label, bytes that are not a single
+  DER structure, or input over 64 KiB. It checks shape only, not the
+  certificate itself.
 - `ClaimsSet::confirmation()` ignores `cnf` members it does not model
   (RFC 7800 §3.1). A `cnf` holding only `jwk` or `jku` gives a
   `Confirmation` whose accessors both return null, which is not the same
-  as a token without `cnf`. Only a `cnf` that is not a JSON object, or a
-  `jkt` / `x5t#S256` that is not an unpadded base64url SHA-256 digest,
-  throws `ClaimTypeException`.
+  as a token without `cnf`. It throws `ClaimTypeException` for a `cnf`
+  that is not a JSON object, a `jkt` / `x5t#S256` that is not an unpadded
+  base64url SHA-256 digest, or a `cnf` carrying both `jkt` and `x5t#S256`
+  (RFC 7800 §3.1: one proof-of-possession key per token).
 - The named constructors throw `LogicException` for a value that is not
   such a digest (a hex fingerprint, padded base64). So does `toClaim()` on a
   confirmation with nothing to write.

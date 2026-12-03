@@ -20,6 +20,14 @@ use Medzuch\Jwt\Primitives\Json;
  * matches nothing. Filtering also means a private key and its public half
  * share one thumbprint.
  *
+ * The members are hashed in their canonical form, re-encoded from the key,
+ * not as the JWK the key was parsed from spelled them. For RSA that means
+ * `n` and `e` in the minimum number of octets RFC 7518 §2 (Base64urlUInt)
+ * requires. Some encoders prefix the modulus with a zero octet; such a JWK
+ * still parses, but its thumbprint is that of the canonical form, so a peer
+ * that hashed the zero-prefixed spelling computed a value that does not
+ * match.
+ *
  * Symmetric keys are refused. RFC 7638 §3.2 does define a required set for
  * `oct`, so the table keeps it, but that thumbprint is a digest of the
  * secret itself and no confirmation method binds a token to a shared key.
