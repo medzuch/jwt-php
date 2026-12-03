@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.3.0] — 2026-12-03
+
 ### Added
 
 - **Confirmation primitives for sender-constrained access tokens.** The
@@ -48,7 +50,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   binding and to read it back, but verifying the DPoP proof itself is not
   in this release. Scope and
   reasoning are in [15 — Sender-constrained tokens](docs/15-sender-constraining-plan.md),
-  Phase A.
+  Phase A. ([#67](https://github.com/medzuch/jwt-php/pull/67),
+  [#68](https://github.com/medzuch/jwt-php/pull/68))
 
 ## [1.2.1] — 2026-09-01
 
@@ -657,7 +660,8 @@ algorithm families. Full BCP compliance for everything shipped.
   environment.
 - Docker dev image: PHP 8.3-alpine + Xdebug + libsodium + OpenSSL.
 
-[Unreleased]: https://github.com/medzuch/jwt-php/compare/v1.2.1...HEAD
+[Unreleased]: https://github.com/medzuch/jwt-php/compare/v1.3.0...HEAD
+[1.3.0]: https://github.com/medzuch/jwt-php/compare/v1.2.1...v1.3.0
 [1.2.1]: https://github.com/medzuch/jwt-php/compare/v1.2.0...v1.2.1
 [1.2.0]: https://github.com/medzuch/jwt-php/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/medzuch/jwt-php/compare/v1.0.0...v1.1.0
