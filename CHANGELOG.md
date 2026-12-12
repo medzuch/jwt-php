@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.4.0] — 2026-12-12
+
 ### Added
 
 - **PHP 8.5 support.** `"php": "~8.3.0 || ~8.4.0"` capped below 8.5, so an
@@ -22,6 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Reasoning, including why 8.5's new RSA-PSS padding flag does not yet make
   PS* possible, is in
   [D-006](docs/12-decisions.md#d-006--php-85-joins-the-window-as-a-minor-widening).
+  ([#72](https://github.com/medzuch/jwt-php/pull/72))
 
 ## [1.3.0] — 2026-12-03
 
@@ -676,7 +679,8 @@ algorithm families. Full BCP compliance for everything shipped.
   environment.
 - Docker dev image: PHP 8.3-alpine + Xdebug + libsodium + OpenSSL.
 
-[Unreleased]: https://github.com/medzuch/jwt-php/compare/v1.3.0...HEAD
+[Unreleased]: https://github.com/medzuch/jwt-php/compare/v1.4.0...HEAD
+[1.4.0]: https://github.com/medzuch/jwt-php/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/medzuch/jwt-php/compare/v1.2.1...v1.3.0
 [1.2.1]: https://github.com/medzuch/jwt-php/compare/v1.2.0...v1.2.1
 [1.2.0]: https://github.com/medzuch/jwt-php/compare/v1.1.0...v1.2.0
