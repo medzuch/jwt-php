@@ -7,6 +7,79 @@ can revisit without re-deriving the trade-off from scratch.
 
 Entries are ordered newest first.
 
+## D-006 — PHP 8.5 joins the window as a minor widening
+
+**Date:** 2026-12-12
+**Status:** Decided
+**Phase context:** Phase 6 (PHP version support), released as 1.4.0.
+`D-004` and `D-005` are reserved for the Phase B decisions in
+[15 — Sender-constrained tokens](15-sender-constraining-plan.md), so this
+entry skips to `D-006`.
+
+### Problem
+
+The constraint `~8.3.0 || ~8.4.0` blocks every install on PHP 8.5. A
+downstream application now runs on `php:8.5-fpm-alpine` and requires
+`~8.5.0`, and its JWT bundle depends on this library, so the roadmap's
+trigger for widening to 8.5 ("available on the team's target hosting") is
+met. The question was whether to widen or to raise the floor.
+
+### Alternatives considered
+
+1. **Minor (1.4.0): widen to `~8.3.0 || ~8.4.0 || ~8.5.0`.** Possible only
+   if the source runs unchanged on 8.3, 8.4 and 8.5, with no
+   version-conditional code and no change in behaviour.
+2. **Major (2.0.0): drop 8.3 (and possibly 8.4) and require 8.5.** The
+   owner approved this as a fallback, and it would break the roadmap's
+   promise to keep 8.3 until its security end of life (2027-12-31). It also
+   opens 8.5-only syntax and native RSA-PSS (below).
+3. **Open-ended `>=8.3`.** Rejected for the same reason as at 8.4: it
+   promises minors nobody has tested.
+
+### Decision
+
+**Option 1.** 1.4.0 widens the window. The floor stays at 8.3.
+
+### Rationale
+
+- The minor works. The full gate passes on PHP 8.3.37 and 8.5.13: code
+  style, PHPStan level 9 with `phpVersion` 8.3–8.5, and all 1257 tests
+  under `failOnDeprecation="true"`. The crypto vectors (RFC conformance
+  suite, algorithm, key and primitive tests) pass on the 8.5 image with
+  nothing skipped. No source file changed, so there is no 8.5 deprecation
+  to work around and no version check to add.
+- The major was allowed but not needed. Taking it would strand every 8.3
+  and 8.4 consumer a year before 8.3 leaves security support, to gain
+  nothing the library needs today.
+- The 1.4.0 source uses no 8.5-only syntax. PHPStan's `phpVersion.min:
+  80300` and php-cs-fixer's `@PHP83Migration` set keep it that way.
+
+### Consequences
+
+- The CI matrix has three required legs. Branch protection on `main` has to
+  list `Quality Assurance (PHP 8.5)` as a required check, or the new leg is
+  advisory in practice.
+- `benchmarks/composer.json` stays at `~8.3.0`. The harness is not
+  distributed, it runs in the default (floor) dev container, and the
+  numbers in [14 — Performance](14-performance.md) are labelled with that
+  runtime. Widening it would allow runs on a runtime the published table
+  does not describe.
+- **Native RSA-PSS is now possible, but only on 8.5.** On 8.5,
+  `openssl_sign()` / `openssl_verify()` take a `$padding` argument and
+  `OPENSSL_PKCS1_PSS_PADDING` is defined; a PSS sign/verify round trip
+  works. That meets the first re-evaluation trigger of
+  [D-002](#d-002--rsa-pss-ps256ps384ps512-deferred-out-of-phase-2) for 8.5
+  only. Shipping PS* while 8.3 and 8.4 are supported would need either
+  version-conditional code or an algorithm that exists on some runtimes and
+  not others. So PS* waits for the floor to reach 8.5, and it counts as a
+  reason to raise the floor before 2027-12-31.
+
+### Re-evaluation triggers
+
+- PHP 8.6 reaches the team's target hosting: repeat the widening recipe.
+- PHP 8.3 leaves security support (2027-12-31), or PS* becomes a requirement
+  for a consumer: raise the floor in a major (roadmap, "Raising the floor").
+
 ## D-003 — RSA-based JWE deferred out of Phase 3
 
 **Date:** 2026-05-25
@@ -185,7 +258,8 @@ That leaves only two production-quality paths.
 - PHP 8.5+ adds first-class PSS support in `openssl_sign` /
   `openssl_verify` (an RFC has been floated upstream). If accepted,
   bringing PS* in via the native bindings becomes free of all
-  trade-offs above — revisit.
+  trade-offs above — revisit. *(2026-12-12: met on PHP 8.5 only. Usable
+  once the floor reaches 8.5; see [D-006](#d-006--php-85-joins-the-window-as-a-minor-widening).)*
 - A `medzuch/jwt-pss` extension package is built externally and
   proves the boundary works. Document the extension point in
   `docs/04-api-surface.md` and reference it here.

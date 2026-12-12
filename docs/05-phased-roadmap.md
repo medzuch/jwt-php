@@ -239,7 +239,9 @@ not at a widening.
 
 Trigger: PHP 8.3 leaves security support (currently scheduled for
 **2027-12-31**), or a compelling 8.4/8.5 feature (property hooks,
-asymmetric visibility, pipe operator) justifies the break earlier.
+asymmetric visibility, pipe operator — or 8.5's native RSA-PSS, see
+[D-006](12-decisions.md#d-006--php-85-joins-the-window-as-a-minor-widening))
+justifies the break earlier.
 
 1. Ship it in a major bump, never a minor.
 2. `composer require --dev rector/rector ^2.0` and commit a `rector.php`
@@ -255,10 +257,29 @@ asymmetric visibility, pipe operator) justifies the break earlier.
 Once added, the Rector config makes future floor raises a `vendor/bin/rector
 process && composer qa:full` away — not a rewrite.
 
-### Widening to 8.5
+### Widening: PHP 8.5 — done in 1.4.0
 
-Repeat the widening recipe above only when 8.5 is available on the team's
-target hosting.
+Trigger met: 8.5 reached the team's target hosting. A downstream application
+moved to `php:8.5-fpm-alpine` and requires `~8.5.0`; its JWT bundle depends on
+this library, so nothing installed until we allowed 8.5.
+Shipped by repeating the 8.4 recipe step for step:
+
+1. `php` constraint `~8.3.0 || ~8.4.0 || ~8.5.0`.
+2. 8.5 added to the CI matrix as a third required leg. The floor-only steps
+   (code style, coverage, mutation) stay on 8.3.
+3. `phpVersion.max` in `phpstan.neon.dist` raised to 8.5; `min` stays at
+   the floor.
+4. A `php85` compose profile and `make qa-85` / `make test-85`. The
+   Dockerfile was unchanged apart from comments: it never installed OPcache,
+   which 8.5 compiles in (an explicit `docker-php-ext-install opcache` fails
+   the 8.5 build).
+
+The source needed no change again: with `failOnDeprecation="true"` the full
+suite runs clean on 8.5, and PHPStan with `phpVersion.max: 80500` reports
+nothing. The crypto vectors (RFC conformance suite, algorithm, key and
+primitive unit tests) pass on the 8.5 image as well. Rector stayed out for
+the same reason as at 8.4. Details in
+[D-006](12-decisions.md#d-006--php-85-joins-the-window-as-a-minor-widening).
 
 ## Phase numbering vs versioning
 
@@ -269,4 +290,4 @@ target hosting.
 | 3 | v0.3.x | JWE shipped |
 | 4 | v0.4.x | RFC 7797 + JSON serialization |
 | 5 | v1.0.0 | Stable API + Symfony bundle |
-| 6 | v1.1.0, then v2.x.x | Widening the window (8.4, minor); raising the floor (major, whenever) |
+| 6 | v1.1.0, v1.4.0, then v2.x.x | Widening the window (8.4 in 1.1.0, 8.5 in 1.4.0, minors); raising the floor (major, whenever) |

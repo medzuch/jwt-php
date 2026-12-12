@@ -9,11 +9,16 @@
 #              RSA/EC math falls back to pure-PHP bignum and is ~2000x slower,
 #              which would be an environment artifact, not a real comparison.)
 #   - composer (grafted from the official `composer:2` image)
-# The supported window is PHP 8.3 and 8.4 (see composer.json). The default is
-# the *floor*, because that is the version a change can break by accident;
-# override to test the ceiling:
-#   docker compose --profile php84 up -d php84   (see docker-compose.yml)
-#   docker build --build-arg PHP_VERSION=8.4 ./docker
+# The supported window is PHP 8.3, 8.4 and 8.5 (see composer.json). The default
+# is the *floor*, because that is the version a change can break by accident;
+# override to test the rest of the window:
+#   docker compose --profile php85 up -d php85   (the ceiling; see docker-compose.yml)
+#   docker compose --profile php84 up -d php84
+#   docker build --build-arg PHP_VERSION=8.5 ./docker
+# OPcache is not installed here on purpose. From 8.5 it is compiled into PHP,
+# so `docker-php-ext-install opcache` fails the 8.5 build. Nothing in the
+# library or its tests needs it, so every version in the window builds from
+# this one recipe.
 ARG PHP_VERSION=8.3
 
 FROM php:${PHP_VERSION}-cli-alpine

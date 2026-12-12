@@ -188,8 +188,9 @@ its own repo. This document previously ruled out Symfony 6.4 LTS unilaterally on
 the grounds of "two configuration shapes"; that rationale is weaker than it
 looked (the APIs the bundle uses barely diverge between 6.4 and 7.x), and the
 call belongs where the maintenance cost lands. The only hard constraint we
-impose is the PHP window — 8.3 and 8.4, both in CI (backlog item 4). The bundle
-may narrow that (require 8.4 only) but cannot widen it.
+impose is the PHP window — 8.3, 8.4 and 8.5, all in CI (backlog item 4; 8.5
+added in 1.4.0). The bundle may narrow that (require 8.4+ or 8.5 only) but
+cannot widen it.
 
 ## Testing boundary
 

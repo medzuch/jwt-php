@@ -2,9 +2,9 @@
 
 [![CI](https://github.com/medzuch/jwt-php/actions/workflows/ci.yml/badge.svg)](https://github.com/medzuch/jwt-php/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![PHP Version](https://img.shields.io/badge/php-8.3%20%7C%208.4-blue)](https://www.php.net/releases/8.3/)
+[![PHP Version](https://img.shields.io/badge/php-8.3%20%7C%208.4%20%7C%208.5-blue)](https://www.php.net/releases/8.3/)
 
-A standalone, modern JWT library for PHP 8.3 and 8.4, built strictly to:
+A standalone, modern JWT library for PHP 8.3, 8.4 and 8.5, built strictly to:
 
 - **RFC 7519** — JSON Web Token
 - **RFC 7515 / 7516 / 7517 / 7518** — JWS, JWE, JWK, JWA (underlying JOSE)
@@ -23,7 +23,7 @@ incompatible changes to the documented public surface within the 1.x line. What
 is and isn't covered is spelled out in
 [docs/04 — Public API Surface › Stability promise](docs/04-api-surface.md#stability-promise) —
 in short, everything that document lists (and everything reachable from it not
-marked `@internal`). Runs on **PHP 8.3 and 8.4**; both are covered by CI.
+marked `@internal`). Runs on **PHP 8.3, 8.4 and 8.5**; all three are covered by CI.
 
 ## Why another JWT library?
 
@@ -48,13 +48,15 @@ make up                       # start the container
 make install                  # composer install
 make test                     # run the suite
 make qa                       # CS + PHPStan level 9 + tests
-make qa-84                    # the same gate on PHP 8.4 (second container)
+make qa-85                    # the same gate on PHP 8.5 (second container)
+make qa-84                    # ...and on PHP 8.4 (third container)
 ```
 
 The default dev image is the *floor* of the supported window (8.3), because that
-is the version a change breaks by accident; `make qa-84` covers the ceiling.
+is the version a change breaks by accident; `make qa-85` covers the ceiling and
+`make qa-84` the minor in between.
 
-Or without Docker, assuming PHP 8.3 or 8.4 with `ext-sodium`, `ext-openssl`, `ext-mbstring`:
+Or without Docker, assuming PHP 8.3, 8.4 or 8.5 with `ext-sodium`, `ext-openssl`, `ext-mbstring`:
 
 ```bash
 composer install
