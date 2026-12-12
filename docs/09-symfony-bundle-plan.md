@@ -124,12 +124,13 @@ gap. New gaps belong here as they are found.
 4. **The PHP constraint capped below 8.4** — **fixed in 1.1.0**
    ([#42](https://github.com/medzuch/jwt-php/issues/42)). `"php": "~8.3.0"` allowed
    8.3.x only, so the bundle could not support PHP 8.4 no matter what it
-   declared. The constraint is now `~8.3.0 || ~8.4.0`, matching a CI matrix
-   that runs static analysis and the full suite on both minors; the explicit
-   form was chosen over
-   `>=8.3` so the constraint never promises a minor nobody has tested. The
-   bundle is free to require 8.4 on its own if it wants to — our floor stays
-   8.3 until it leaves security support.
+   declared. 1.1.0 widened it to `~8.3.0 || ~8.4.0`, and 1.4.0
+   ([#72](https://github.com/medzuch/jwt-php/pull/72)) added 8.5. The
+   constraint is now `~8.3.0 || ~8.4.0 || ~8.5.0`, matching a CI matrix that
+   runs static analysis and the full suite on all three minors. The explicit
+   form was chosen over `>=8.3` so the constraint never promises a minor
+   nobody has tested. The bundle is free to require 8.4 or 8.5 on its own if
+   it wants to — our floor stays 8.3 until it leaves security support.
 5. **Expectation setters accepted any array shape** — **fixed in 1.2.0**
    ([#55](https://github.com/medzuch/jwt-php/issues/55)).
    `ValidatorBuilder::expectAudience()` and `expectIssuer()` are typed
@@ -188,8 +189,9 @@ its own repo. This document previously ruled out Symfony 6.4 LTS unilaterally on
 the grounds of "two configuration shapes"; that rationale is weaker than it
 looked (the APIs the bundle uses barely diverge between 6.4 and 7.x), and the
 call belongs where the maintenance cost lands. The only hard constraint we
-impose is the PHP window — 8.3 and 8.4, both in CI (backlog item 4). The bundle
-may narrow that (require 8.4 only) but cannot widen it.
+impose is the PHP window — 8.3, 8.4 and 8.5, all in CI (backlog item 4; 8.5
+added in 1.4.0). The bundle may narrow that (require 8.4+ or 8.5 only) but
+cannot widen it.
 
 ## Testing boundary
 

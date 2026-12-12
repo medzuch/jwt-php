@@ -24,13 +24,13 @@ jobs:
     name: Quality Assurance (PHP ${{ matrix.php }})
     runs-on: ubuntu-latest
     strategy:
-      # Both minors in the supported window are a required gate: a failure on
-      # one must not cancel the other, or we lose half the diagnosis.
+      # Every minor in the supported window is a required gate: a failure on
+      # one must not cancel the others, or we lose part of the diagnosis.
       fail-fast: false
       matrix:
         # Keep in lockstep with the `php` constraint in composer.json — the
         # constraint is only allowed to promise what this matrix tests.
-        php: ['8.3', '8.4']
+        php: ['8.3', '8.4', '8.5']
     env:
       # shivammathur/setup-php sets xdebug.mode=coverage in php.ini when
       # `coverage: xdebug` is requested. We override per-job so that every
@@ -38,10 +38,10 @@ jobs:
       # below re-enables it via its own `env:` block.
       XDEBUG_MODE: off
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Setup PHP ${{ matrix.php }}
-        uses: shivammathur/setup-php@v2
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
         with:
           php-version: ${{ matrix.php }}
           extensions: json, openssl, sodium, mbstring, intl, opcache
@@ -53,7 +53,7 @@ jobs:
         run: composer validate --strict --no-check-publish
 
       - name: Cache Composer
-        uses: actions/cache@v4
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.composer/cache
           key: composer-${{ runner.os }}-php${{ matrix.php }}-${{ hashFiles('composer.json') }}
@@ -64,12 +64,13 @@ jobs:
 
       # Floor only, and that is not a gap: style is a property of the source,
       # so with one fixer version and one config the verdict is identical on
-      # 8.3 and 8.4 — a violation still fails this matrix leg. What the second
-      # run would add is php-cs-fixer's own warning about running above the
-      # project's declared minimum, permanently, in the 8.4 log. That warning
-      # is really aimed at `cs:fix`, which *rewrites* code and could emit
-      # syntax the floor cannot parse; `cs:check` is `--dry-run` and emits
-      # nothing. The same rule applies locally — fix on 8.3 (see docs/06).
+      # every minor in the window — a violation still fails the 8.3 leg. What
+      # running it on 8.4 and 8.5 would add is php-cs-fixer's own warning about
+      # running above the project's declared minimum, permanently, in those
+      # logs. That warning is really aimed at `cs:fix`, which *rewrites* code
+      # and could emit syntax the floor cannot parse; `cs:check` is
+      # `--dry-run` and emits nothing. The same rule applies locally — fix on
+      # 8.3 (see docs/06).
       - name: Code style (php-cs-fixer)
         if: matrix.php == '8.3'
         run: composer cs:check
@@ -98,7 +99,7 @@ jobs:
           XDEBUG_MODE: coverage
 
       - name: Upload coverage artefact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always() && matrix.php == '8.3'
         with:
           name: coverage-report
@@ -114,12 +115,12 @@ jobs:
     env:
       XDEBUG_MODE: off
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       # Mutation scores describe the test suite, not the runtime, so this runs
       # on the floor version only — same reasoning as the coverage step above.
       - name: Setup PHP 8.3
-        uses: shivammathur/setup-php@v2
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
         with:
           php-version: '8.3'
           extensions: json, openssl, sodium, mbstring, intl, opcache
@@ -139,7 +140,7 @@ jobs:
       # otherwise means digging through raw job logs. `always()` matters most
       # on failure: that is exactly when the per-mutator breakdown is wanted.
       - name: Upload Infection report
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: infection-report
