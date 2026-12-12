@@ -9,8 +9,10 @@
 #   make test        — run the full test suite
 #   make qa          — fast quality gate (CS + PHPStan + tests)
 #   make qa-full     — full quality gate including mutation testing
-#   make qa-84       — run the fast quality gate on PHP 8.4 (the other end of
-#                      the supported window; own container and own vendor/)
+#   make qa-84       — run the fast quality gate on PHP 8.4 (own container
+#                      and own vendor/)
+#   make qa-85       — the same on PHP 8.5, the ceiling of the supported
+#                      window (own container and own vendor/)
 #   make down        — stop and remove the container
 #
 # Pass extra args with ARGS="...":
@@ -20,20 +22,22 @@
 
 DC      := docker compose
 EXEC    := $(DC) exec -T php
-# PHP 8.4 lives behind a compose profile, so it never starts with plain `up`.
+# PHP 8.4 and 8.5 live behind compose profiles, so they never start with plain `up`.
 DC84    := $(DC) --profile php84
 EXEC84  := $(DC84) exec -T php84
+DC85    := $(DC) --profile php85
+EXEC85  := $(DC85) exec -T php85
 
 # Fuzzing knobs (override on the command line): make fuzz TARGET=json_decode RUNS=200000
 TARGET  ?= jwt_parser
 RUNS    ?=
 
 .PHONY: help build up down sh install update test test-coverage test-mutation \
-        fuzz qa qa-full qa-84 test-84 phpstan cs cs-fix clean
+        fuzz qa qa-full qa-84 test-84 qa-85 test-85 phpstan cs cs-fix clean
 
 help: ## Show available targets
 	@awk 'BEGIN {FS = ":.*##"; printf "Available targets:\n\n"} \
-	     /^[a-zA-Z_-]+:.*?##/ {printf "  \033[36m%-15s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
+	     /^[a-zA-Z0-9_-]+:.*?##/ {printf "  \033[36m%-15s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
 
 build: ## Build the dev image
 	$(DC) build
@@ -89,6 +93,16 @@ test-84: ## Run the test suite on PHP 8.4 (ARGS="..." for extra phpunit args)
 	$(DC84) up -d php84
 	$(EXEC84) composer install --no-interaction
 	$(EXEC84) vendor/bin/phpunit $(ARGS)
+
+qa-85: ## Fast quality gate on PHP 8.5 (starts the php85 service, installs its own vendor/)
+	$(DC85) up -d php85
+	$(EXEC85) composer install --no-interaction
+	$(EXEC85) composer qa
+
+test-85: ## Run the test suite on PHP 8.5 (ARGS="..." for extra phpunit args)
+	$(DC85) up -d php85
+	$(EXEC85) composer install --no-interaction
+	$(EXEC85) vendor/bin/phpunit $(ARGS)
 
 clean: ## Remove generated artefacts
 	rm -rf var vendor composer.lock

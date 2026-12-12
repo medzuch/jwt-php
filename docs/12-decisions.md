@@ -7,6 +7,92 @@ can revisit without re-deriving the trade-off from scratch.
 
 Entries are ordered newest first.
 
+## D-006 — PHP 8.5 joins the window as a minor widening
+
+**Date:** 2026-12-12
+**Status:** Decided
+**Phase context:** Phase 6 (PHP version support), released as 1.4.0.
+`D-004` and `D-005` are reserved for the Phase B decisions in
+[15 — Sender-constrained tokens](15-sender-constraining-plan.md), so this
+entry skips to `D-006`.
+
+### Problem
+
+The constraint `~8.3.0 || ~8.4.0` blocks every install on PHP 8.5. A
+downstream application now runs on `php:8.5-fpm-alpine` and requires
+`~8.5.0`, and its JWT bundle depends on this library, so the roadmap's
+trigger for widening to 8.5 ("available on the team's target hosting") is
+met. The question was whether to widen or to raise the floor.
+
+### Alternatives considered
+
+1. **Minor (1.4.0): widen to `~8.3.0 || ~8.4.0 || ~8.5.0`.** Possible only
+   if the source runs unchanged on 8.3, 8.4 and 8.5, with no
+   version-conditional code and no change in behaviour.
+2. **Major (2.0.0): drop 8.3 (and possibly 8.4) and require 8.5.** The
+   owner approved this as a fallback, and it would break the roadmap's
+   promise to keep 8.3 until its security end of life (2027-12-31). It also
+   opens 8.5-only syntax and native RSA-PSS (below).
+3. **Open-ended `>=8.3`.** Rejected for the same reason as at 8.4: it
+   promises minors nobody has tested.
+
+### Decision
+
+**Option 1.** 1.4.0 widens the window. The floor stays at 8.3.
+
+### Rationale
+
+- The minor works. The full gate passes on PHP 8.3.37 and 8.5.13: code
+  style, PHPStan level 9 with `phpVersion` 8.3–8.5, and all 1257 tests
+  under `failOnDeprecation="true"`. The crypto vectors (RFC conformance
+  suite, algorithm, key and primitive tests) pass on the 8.5 image with
+  nothing skipped. No source file changed, so there is no 8.5 deprecation
+  to work around and no version check to add.
+- The major was allowed but not needed. Taking it would strand every 8.3
+  and 8.4 consumer a year before 8.3 leaves security support, to gain
+  nothing the library needs today.
+- The 1.4.0 source uses no 8.5-only syntax. PHPStan's `phpVersion.min:
+  80300` and php-cs-fixer's `@PHP83Migration` set keep it that way.
+
+### Consequences
+
+- The CI matrix has three legs. Branch protection on both `develop` and
+  `main` has to list `Quality Assurance (PHP 8.5)` as a required check, or
+  the new leg is advisory on the branch it lands on.
+- `benchmarks/composer.json` stays at `~8.3.0`. The harness is not
+  distributed, it runs in the default (floor) dev container, and the
+  numbers in [14 — Performance](14-performance.md) are labelled with that
+  runtime. Widening it would allow runs on a runtime the published table
+  does not describe.
+- **8.5 exposes RSA-PSS padding, which is not the same as conformant PS\*.**
+  On 8.5, `openssl_sign()` / `openssl_verify()` take an optional `$padding`
+  (default `0`, meaning "do not set padding", so the existing four-argument
+  calls stay on PKCS#1 v1.5 / ECDSA) and `OPENSSL_PKCS1_PSS_PADDING` is
+  defined. That meets the *API* half of
+  [D-002](#d-002--rsa-pss-ps256ps384ps512-deferred-out-of-phase-2)'s first
+  re-evaluation trigger, and nothing more. PHP sets the padding but never
+  the PSS salt length, so the salt is whatever the linked OpenSSL defaults
+  to. OpenSSL 3.0 (what `ubuntu-latest` links `setup-php` against) signs
+  with the *maximum* salt, while RFC 7518 §3.5 requires salt length = hash
+  length, and its verify auto-detects the salt. OpenSSL 3.1+ caps the salt
+  at the digest length, which matches PS256/PS384/PS512 for normal key
+  sizes; the local 8.5 image (OpenSSL 3.5.10) is in that group, so a round
+  trip there says nothing about 3.0. There is no userland setting to force a
+  digest-length salt on 3.0. A conformant PS\* therefore still needs either
+  an explicit salt length in PHP's bindings or a proven OpenSSL ≥ 3.1,
+  checked against the RFC 7520 vectors. **Raising the PHP floor to 8.5 does
+  not select an OpenSSL**, so it is not by itself a reason to raise the
+  floor, and D-002 stays open.
+
+### Re-evaluation triggers
+
+- PHP 8.6 reaches the team's target hosting: repeat the widening recipe.
+- PHP 8.3 leaves security support (2027-12-31): raise the floor in a major
+  (roadmap, "Raising the floor").
+- PHP's OpenSSL bindings gain a PSS salt-length setting, or the library can
+  require and detect OpenSSL ≥ 3.1: revisit PS\* under D-002, with the
+  RFC 7520 vectors as the gate.
+
 ## D-003 — RSA-based JWE deferred out of Phase 3
 
 **Date:** 2026-05-25
@@ -185,7 +271,10 @@ That leaves only two production-quality paths.
 - PHP 8.5+ adds first-class PSS support in `openssl_sign` /
   `openssl_verify` (an RFC has been floated upstream). If accepted,
   bringing PS* in via the native bindings becomes free of all
-  trade-offs above — revisit.
+  trade-offs above — revisit. *(2026-12-12: the API exists on PHP 8.5, but
+  PHP does not set the PSS salt length, so RFC 7518 conformance depends on
+  the linked OpenSSL — not met in full; see
+  [D-006](#d-006--php-85-joins-the-window-as-a-minor-widening).)*
 - A `medzuch/jwt-pss` extension package is built externally and
   proves the boundary works. Document the extension point in
   `docs/04-api-surface.md` and reference it here.

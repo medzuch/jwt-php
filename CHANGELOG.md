@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **PHP 8.5 support.** `"php": "~8.3.0 || ~8.4.0"` capped below 8.5, so an
+  application on PHP 8.5 could not install the library, and neither could a
+  bundle or package depending on it. The constraint is now
+  `~8.3.0 || ~8.4.0 || ~8.5.0`. CI runs static analysis and the full suite on
+  all three minors as a required gate, and PHPStan analyses against the whole
+  8.3–8.5 range. No source changed: with `failOnDeprecation="true"` the suite
+  runs clean on 8.5, and the RFC conformance vectors and crypto unit tests
+  pass on the 8.5 image too. Widening the window is backward compatible, so
+  the floor stays at 8.3 and nothing in 1.4.0 uses 8.5-only syntax. Locally,
+  `make qa-85` / `make test-85` run the gate in a `php85` container.
+  Reasoning, including why 8.5's new RSA-PSS padding flag does not yet make
+  PS* possible, is in
+  [D-006](docs/12-decisions.md#d-006--php-85-joins-the-window-as-a-minor-widening).
+
 ## [1.3.0] — 2026-12-03
 
 ### Added

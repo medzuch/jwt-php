@@ -2,8 +2,9 @@
 
 Minimal local setup: **one tiny Dockerfile** that wraps the official
 `php:<version>-cli-alpine` image and grafts in `composer:2`. The version is a
-build arg defaulting to **8.3**, the floor of the supported window; a second
-compose service (`php84`) builds the same recipe on **8.4**, the ceiling. No
+build arg defaulting to **8.3**, the floor of the supported window; two more
+compose services build the same recipe on **8.5**, the ceiling (`php85`), and
+on **8.4**, the minor in between (`php84`). No
 custom INI tuning, no UID/GID juggling. Xdebug is installed but **off** by default
 (zero perf cost) — flip it on per-command. Works the same on Windows +
 WSL2, Linux, and macOS.
@@ -33,37 +34,45 @@ docker compose exec php composer install
 docker compose exec php vendor/bin/phpunit
 ```
 
-## The other end of the supported window (PHP 8.4)
+## The rest of the supported window (PHP 8.4 and 8.5)
 
-`composer.json` allows `~8.3.0 || ~8.4.0`, and CI runs the full gate on both.
-Locally the 8.3 container is the default — it is the version a change breaks by
-accident — and 8.4 lives behind a compose profile so `make up` stays a
-one-container setup:
+`composer.json` allows `~8.3.0 || ~8.4.0 || ~8.5.0`, and CI runs the full gate
+on all three. Locally the 8.3 container is the default — it is the version a
+change breaks by accident — and 8.4 and 8.5 each live behind a compose profile
+so `make up` stays a one-container setup:
 
 ```bash
-make qa-84                        # build/start php84, install, CS + PHPStan + tests
-make test-84 ARGS="--filter=Jwk"  # just the suite, on 8.4
+make qa-85                        # build/start php85, install, CS + PHPStan + tests
+make test-85 ARGS="--filter=Jwk"  # just the suite, on 8.5
+make qa-84                        # the same pair exists for 8.4
+make test-84
 ```
 
 Without `make`:
 
 ```bash
-docker compose --profile php84 up -d php84
-docker compose exec php84 composer install
-docker compose exec php84 composer qa
+docker compose --profile php85 up -d php85
+docker compose exec php85 composer install
+docker compose exec php85 composer qa
 ```
 
-The `php84` service mounts its **own** `vendor/` (a named volume shadowing the
-bind mount), so dependencies resolved by one runtime are never reused by the
-other. That costs one extra `composer install` and buys the guarantee that a
-green run on 8.4 means something.
+The `php84` and `php85` services each mount their **own** `vendor/` (a named
+volume shadowing the bind mount), so dependencies resolved by one runtime are
+never reused by another. That costs one extra `composer install` per runtime
+and buys the guarantee that a green run on 8.4 or 8.5 means something.
+
+On 8.5, OPcache is compiled into PHP rather than shipped as an extension, so a
+`docker-php-ext-install opcache` line would fail that build. The Dockerfile
+does not install OPcache for any version, which keeps one recipe for the whole
+window.
 
 **Run `make cs-fix` on 8.3 only** — that is, in the default container, never in
-`php84`. php-cs-fixer rewrites code against the runtime it happens to be on, so
-fixing on 8.4 can introduce syntax the floor cannot parse; the tool says so
-itself when it starts above a project's declared minimum. Checking is safe
-anywhere (`composer cs:check` is `--dry-run`, which is why `make qa-84` runs the
-whole gate unchanged), and CI runs the style check on 8.3 for the same reason.
+`php84` or `php85`. php-cs-fixer rewrites code against the runtime it happens
+to be on, so fixing on a newer minor can introduce syntax the floor cannot
+parse; the tool says so itself when it starts above a project's declared
+minimum. Checking is safe anywhere (`composer cs:check` is `--dry-run`, which
+is why `make qa-84` and `make qa-85` run the whole gate unchanged), and CI runs
+the style check on 8.3 for the same reason.
 
 ## Daily workflow
 
@@ -151,7 +160,7 @@ on Linux/macOS.
 
 ## Running without Docker
 
-If you have PHP 8.3 or 8.4 with `ext-openssl`, `ext-sodium`, and
+If you have PHP 8.3, 8.4 or 8.5 with `ext-openssl`, `ext-sodium`, and
 `ext-mbstring` on the host:
 
 ```bash
