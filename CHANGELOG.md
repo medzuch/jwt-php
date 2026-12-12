@@ -19,8 +19,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   pass on the 8.5 image too. Widening the window is backward compatible, so
   the floor stays at 8.3 and nothing in 1.4.0 uses 8.5-only syntax. Locally,
   `make qa-85` / `make test-85` run the gate in a `php85` container.
-  Reasoning, including why PS* still waits even though 8.5 can do RSA-PSS
-  natively, is in
+  Reasoning, including why 8.5's new RSA-PSS padding flag does not yet make
+  PS* possible, is in
   [D-006](docs/12-decisions.md#d-006--php-85-joins-the-window-as-a-minor-widening).
 
 ## [1.3.0] — 2026-12-03

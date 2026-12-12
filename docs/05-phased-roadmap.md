@@ -239,9 +239,11 @@ not at a widening.
 
 Trigger: PHP 8.3 leaves security support (currently scheduled for
 **2027-12-31**), or a compelling 8.4/8.5 feature (property hooks,
-asymmetric visibility, pipe operator — or 8.5's native RSA-PSS, see
-[D-006](12-decisions.md#d-006--php-85-joins-the-window-as-a-minor-widening))
-justifies the break earlier.
+asymmetric visibility, pipe operator) justifies the break earlier. 8.5's
+RSA-PSS padding flag is *not* such a feature on its own: PHP leaves the PSS
+salt length to the linked OpenSSL, so a PHP floor does not make PS\*
+conformant (see
+[D-006](12-decisions.md#d-006--php-85-joins-the-window-as-a-minor-widening)).
 
 1. Ship it in a major bump, never a minor.
 2. `composer require --dev rector/rector ^2.0` and commit a `rector.php`

@@ -124,12 +124,13 @@ gap. New gaps belong here as they are found.
 4. **The PHP constraint capped below 8.4** — **fixed in 1.1.0**
    ([#42](https://github.com/medzuch/jwt-php/issues/42)). `"php": "~8.3.0"` allowed
    8.3.x only, so the bundle could not support PHP 8.4 no matter what it
-   declared. The constraint is now `~8.3.0 || ~8.4.0`, matching a CI matrix
-   that runs static analysis and the full suite on both minors; the explicit
-   form was chosen over
-   `>=8.3` so the constraint never promises a minor nobody has tested. The
-   bundle is free to require 8.4 on its own if it wants to — our floor stays
-   8.3 until it leaves security support.
+   declared. 1.1.0 widened it to `~8.3.0 || ~8.4.0`, and 1.4.0
+   ([#72](https://github.com/medzuch/jwt-php/pull/72)) added 8.5. The
+   constraint is now `~8.3.0 || ~8.4.0 || ~8.5.0`, matching a CI matrix that
+   runs static analysis and the full suite on all three minors. The explicit
+   form was chosen over `>=8.3` so the constraint never promises a minor
+   nobody has tested. The bundle is free to require 8.4 or 8.5 on its own if
+   it wants to — our floor stays 8.3 until it leaves security support.
 5. **Expectation setters accepted any array shape** — **fixed in 1.2.0**
    ([#55](https://github.com/medzuch/jwt-php/issues/55)).
    `ValidatorBuilder::expectAudience()` and `expectIssuer()` are typed
